@@ -1,14 +1,22 @@
 import os
 
-import networkx as nx
 import numpy as np
 from torch.utils.data.dataset import Dataset
-from tqdm import tqdm
 
-from utils import create_folder_if_not_exists, download_file, unzip_file
+from utils import create_folder_if_not_exists, download_file
 
 
 class BRECDataset(Dataset):
+    GRAPH_TYPES_AND_INDICES = {
+        "Basic": (0, 60),
+        "Regular": (60, 160),
+        "Extension": (160, 260),
+        "CFI": (260, 360),
+        "4-Vertex_Condition": (360, 380),
+        "Distance_Regular": (380, 400),
+        "Reliability": (400, 800),
+    }
+
     def __init__(self, save_dir: str):
         super().__init__()
         self.save_dir = save_dir
@@ -16,46 +24,39 @@ class BRECDataset(Dataset):
         self.graphs = self.load_and_process_graphs()
 
     def get_raw_dataset_path(self):
-        return os.path.join(self.save_dir, "raw")
-
-    def get_raw_dataset_zip_path(self):
-        return os.path.join(self.get_raw_dataset_path(), "BREC_data_all.zip")
+        return os.path.join(self.save_dir, 'brec_nonGNN.npy')
 
     def dataset_is_downloaded(self):
-        raw_dataset_path = self.get_raw_dataset_path()
-        dataset_exists = (os.path.exists(os.path.join(raw_dataset_path, "brec_v3.npy"))
-                          and os.path.exists(os.path.join(raw_dataset_path, "brec_v3_3wl.npy"))
-                          and os.path.exists(os.path.join(raw_dataset_path, "brec_v3_no4v_60cfi.npy")))
-        return dataset_exists
+        return os.path.exists(self.get_raw_dataset_path())
 
     def download_dataset_if_needed(self):
         if not self.dataset_is_downloaded():
-            raw_dataset_path = self.get_raw_dataset_path()
-            create_folder_if_not_exists(raw_dataset_path)
+            create_folder_if_not_exists(self.save_dir)
             # Download the dataset
-            download_file("https://github.com/GraphPKU/BREC/raw/Release/BREC_data_all.zip",
-                          self.get_raw_dataset_zip_path())
-            # Unzip the dataset
-            unzip_file(self.get_raw_dataset_zip_path(), raw_dataset_path)
-            # Remove the zip file
-            os.remove(self.get_raw_dataset_zip_path())
+            print("Downloading the dataset")
+            download_file(
+                "https://github.com/GraphPKU/BREC/raw/966b5ed5c27bf6372ea081f90ef8c8b2a3342ebc/Non-GNNs/brec_nonGNN.npy",
+                self.get_raw_dataset_path())
 
     def prepare_dataset(self):
         self.download_dataset_if_needed()
 
     def load_and_process_graphs(self):
-        raw_dataset_path = self.get_raw_dataset_path()
-        graphs_raw = np.load(os.path.join(raw_dataset_path, "brec_v3.npy"), allow_pickle=True)
         print("Loading and processing graphs")
-        graphs = [nx.from_graph6_bytes(x) for x in tqdm(graphs_raw)]
-        return graphs
+        graphs_raw = np.load(self.get_raw_dataset_path(), allow_pickle=True)
+        print("Loaded and processed graphs")
+        return graphs_raw
 
     def __len__(self):
         return len(self.graphs)
 
     def __getitem__(self, idx):
+        """
+        Pair of graphs with index idx.
+        :param idx: index of the pair of graphs.
+        """
         return self.graphs[idx]
 
 
 if __name__ == '__main__':
-    dataset = BRECDataset(save_dir="../../data")
+    dataset = BRECDataset(save_dir="../../data/BREC")

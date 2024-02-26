@@ -23,8 +23,3 @@ def download_file(url: str, filepath: str):
 
     if total_size != 0 and pbar.n != total_size:
         raise RuntimeError(f"Error while downloading the file {url}")
-
-
-def unzip_file(filepath: str, extract_to: str):
-    with zipfile.ZipFile(filepath, 'r') as zip_ref:
-        zip_ref.extractall(extract_to)
