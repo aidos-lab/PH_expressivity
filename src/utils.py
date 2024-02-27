@@ -1,5 +1,4 @@
 import os
-import zipfile
 
 import requests
 from tqdm import tqdm

@@ -8,7 +8,6 @@ import numpy as np
 
 from torch_geometric.datasets import TUDataset
 
-from nammu.curvature import ollivier_ricci_curvature
 
 from nammu.utils import propagate_edge_attribute_to_nodes
 from nammu.utils import propagate_node_attribute_to_edges
