@@ -1,11 +1,28 @@
 """Curvature measures for graphs."""
+import warnings
+from typing import Literal
 
 import ot
 import networkx as nx
 import numpy as np
 
 
-def ollivier_ricci_curvature(G, alpha=0.0, weight=None, prob_fn=None):
+def get_filtration_function(filtration_type: Literal['degree', 'curvature', 'laplacian']) -> callable:
+    """
+    It returns the filtration function and a boolean to indicate if it is a node-level filtration.
+    :param filtration_type:
+    :return:
+    """
+    match filtration_type:
+        case 'degree':
+            return degrees, True
+        case 'curvature':
+            return ollivier_ricci_curvature, False
+        case 'laplacian':
+            return laplacian_eigenvalues, True
+
+
+def ollivier_ricci_curvature(G, alpha=0.0, weight=None, prob_fn=None) -> np.ndarray:
     """Calculate Ollivier--Ricci curvature of a graph.
 
     This function calculates the Ollivier--Ricci curvature of a graph,
@@ -97,3 +114,15 @@ def ollivier_ricci_curvature(G, alpha=0.0, weight=None, prob_fn=None):
         curvature.append(1.0 - distance)
 
     return np.asarray(curvature)
+
+
+def degrees(G) -> list:
+    """Calculate degrees vector."""
+    return [deg for _, deg in nx.degree(G)]
+
+
+def laplacian_eigenvalues(G) -> np.ndarray:
+    """Calculate Laplacian and return eigenvalues."""
+    with warnings.catch_warnings():
+        warnings.simplefilter(action="ignore", category=FutureWarning)
+        return nx.laplacian_spectrum(G)
