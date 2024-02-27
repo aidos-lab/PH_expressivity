@@ -1,5 +1,6 @@
 import argparse
 import os.path
+from typing import Literal
 
 import numpy as np
 import json
@@ -7,6 +8,7 @@ from datasets.BRECDataset import BRECDataset
 from ph.diagrams import calculate_persistence_diagrams, are_persistence_diagrams_equal
 from ph.filtrations import get_filtration_function
 from utils import create_folder_if_not_exists
+import tabulate
 
 
 def generate_parser() -> argparse.ArgumentParser:
@@ -45,7 +47,14 @@ def generate_parser() -> argparse.ArgumentParser:
         help='Perform the experiments on all the available filtrations and dimensions. If this flag is set, the '
              'filtration and max-dimension arguments will be ignored'
     )
-
+    # Add a flag that allows to generate a table with the results of the experiments
+    parser.add_argument(
+        '-t',
+        '--table',
+        action='store_true',
+        help='Generate a table with the results of the experiments. If this flag is set, the filtration, '
+             'max-dimension, and datasets-dir arguments will be ignored. Also, the all flag will be ignored'
+    )
     return parser
 
 
@@ -88,9 +97,9 @@ def perform_brec_experiment(filtration_fn: callable, node_level: bool, max_dimen
         json.dump(success_rates, file, indent=4)
 
 
-def perform_all_brec_experiments(dataset_dir: str, results_dir: str) -> None:
+def perform_all_brec_experiments(dataset_dir: str, results_dir: str, max_dim=5) -> None:
     filtrations = ['degree', 'curvature', 'laplacian']
-    max_dimensions = [0, 1, 2]
+    max_dimensions = list(range(1, max_dim + 1))
     for filtration in filtrations:
         for max_dim in max_dimensions:
             print(f"Performing experiment with filtration {filtration} and max-dimension {max_dim}")
@@ -99,10 +108,63 @@ def perform_all_brec_experiments(dataset_dir: str, results_dir: str) -> None:
             perform_brec_experiment(filtration_fn, node_level, max_dim, dataset_dir, results_dir)
 
 
+def generate_table(results_dir: str) -> None:
+    """
+    Generates a LaTeX booktabs table with the results of the experiments. The table has a first column representing
+    the subdataset of BREC in which the success rate was computed.
+    The following columns represent the different filtrations. D is used as a name for the degree filtration, C for the
+    curvature filtration, and L for the Laplacian filtration. The table is saved in the results directory.
+    Each filtration column is repeated as many times as dimensions were used in the experiments. Each cell in the table
+    contains the success rate of the experiment in the corresponding subdataset, filtration, and dimension. We assume
+    that a continuous range of dimensions was used in the experiments.
+    :param results_dir: The directory where the results of the experiments are stored.
+    """
+
+    filtration_names = {'D': 'degrees', 'C': 'ollivier_ricci_curvature', 'L': 'laplacian_eigenvalues'}
+
+    def get_success_rates_for_experiment(dim: int, subdataset: str, filtration: Literal['D', 'C', 'L']) -> dict:
+        filename = f'max_dim_{dim}_filt_{filtration_names[filtration]}.json'
+        with open(os.path.join(results_dir, filename), 'r') as file:
+            rates = json.load(file)
+        return rates[subdataset]
+
+    if not os.path.exists(results_dir):
+        raise ValueError("The results directory does not exist. Have the experiments been performed?")
+    experiments_filenames = list(filter(lambda x: x.endswith('.json'), os.listdir(results_dir)))
+    experiments_dimensions = set([int(filename.split('_')[2]) for filename in experiments_filenames])
+    minimum_dimension, maximum_dimension = min(experiments_dimensions), max(experiments_dimensions)
+    # Get the names of the subdatasets
+    subdatasets = list(BRECDataset.GRAPH_TYPES_AND_INDICES.keys())
+    filtrations = ['D', 'L', 'C']
+    # Generate the table, still without tex. Round the success rates to 2 decimal places, and bold the highest value
+    table = []
+    # Add the header of the table
+    header = ['Subdataset']
+    for dim in range(minimum_dimension, maximum_dimension + 1):
+        for filtration in filtrations:
+            header.append(f"{filtration}-{dim}")
+    table.append(header)
+    # Add the content
+    for subdataset in subdatasets:
+        row = [subdataset]
+        for dim in range(minimum_dimension, maximum_dimension + 1):
+            # noinspection PyTypeChecker
+            success_rates = [get_success_rates_for_experiment(dim, subdataset, filtration)
+                             for filtration in filtrations]
+            # Round the success rates to 2 decimal places
+            success_rates = [f"{rate:.2f}" for rate in success_rates]
+            row.extend(success_rates)
+        table.append(row)
+    # Print table using tabulate
+    print(tabulate.tabulate(table, headers='firstrow', tablefmt='latex_booktabs'))
+
+
 def brec_experiments() -> None:
     parser = generate_parser()
     args = parser.parse_args()
-    if args.all:
+    if args.table:
+        generate_table(args.results_dir)
+    elif args.all:
         perform_all_brec_experiments(args.dataset_dir, args.results_dir)
     else:
         if args.filtration is None or args.max_dimension is None:
