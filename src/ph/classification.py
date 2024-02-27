@@ -8,18 +8,11 @@ import numpy as np
 
 from torch_geometric.datasets import TUDataset
 
-
-from nammu.utils import propagate_edge_attribute_to_nodes
-from nammu.utils import propagate_node_attribute_to_edges
-
-from nammu.evalutation_experiments.utils import to_networkx_tudataset
-
-from gtda.diagrams import Amplitude
-from gtda.diagrams import BettiCurve
-from gtda.diagrams import PersistenceImage
-
 from sklearn.model_selection import StratifiedKFold
 from sklearn.ensemble import RandomForestClassifier
+
+from ph.curvature import ollivier_ricci_curvature
+from utils import propagate_node_attribute_to_edges, propagate_edge_attribute_to_nodes
 
 
 def degrees(G):
