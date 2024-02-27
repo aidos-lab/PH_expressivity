@@ -128,6 +128,9 @@ def generate_table(results_dir: str) -> None:
             rates = json.load(file)
         return rates[subdataset]
 
+    def format_bold(value, max_value):
+        return f"\\textbf{{{value:.2f}}}" if value == max_value else f"{value:.2f}"
+
     if not os.path.exists(results_dir):
         raise ValueError("The results directory does not exist. Have the experiments been performed?")
     experiments_filenames = list(filter(lambda x: x.endswith('.json'), os.listdir(results_dir)))
@@ -136,27 +139,52 @@ def generate_table(results_dir: str) -> None:
     # Get the names of the subdatasets
     subdatasets = list(BRECDataset.GRAPH_TYPES_AND_INDICES.keys())
     filtrations = ['D', 'L', 'C']
-    # Generate the table, still without tex. Round the success rates to 2 decimal places, and bold the highest value
-    table = []
-    # Add the header of the table
-    header = ['Subdataset']
+    # Determine the number of columns for multicolumn based on dimensions
+    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtrations)
+
+    # Begin the LaTeX table construction
+    table_latex = "\\begin{tabular}{l" + " c" * num_columns + " }\n"
+    table_latex += "\\toprule\n"
+
+    # First header row with 'Data' label and 'k = x' labels spanning 3 columns each
+    table_latex += "\\multirow{3}{*}{Data} "
     for dim in range(minimum_dimension, maximum_dimension + 1):
-        for filtration in filtrations:
-            header.append(f"{filtration}-{dim}")
-    table.append(header)
-    # Add the content
+        table_latex += " & \\multicolumn{3}{c}{$k = " + str(dim) + "$}"
+    table_latex += " \\\\\n"
+
+    # Second header row with 'Filtration' multicolumn and a midrule underneath
+    table_latex += "\\cmidrule(lr){" + str(2) + "-" + str(num_columns + 1) + "}\n"
+    table_latex += " & \\multicolumn{" + str(num_columns) + "}{c}{Filtration} \\\\\n"
+    table_latex += "\\cmidrule(lr){" + str(2) + "-" + str(num_columns + 1) + "}\n"
+
+    # Third header row with filtration methods 'D', 'L', 'C'
+    table_latex += " & " + " & ".join(['D', 'L', 'C'] * (maximum_dimension - minimum_dimension + 1)) + " \\\\\n"
+
+    table_latex += "\\midrule\n"
+
+    # Add the content of the table
     for subdataset in subdatasets:
-        row = [subdataset]
+        row = [subdataset.replace('_', '\_')]
+        total_success_rates = []
         for dim in range(minimum_dimension, maximum_dimension + 1):
-            # noinspection PyTypeChecker
-            success_rates = [get_success_rates_for_experiment(dim, subdataset, filtration)
-                             for filtration in filtrations]
-            # Round the success rates to 2 decimal places
-            success_rates = [f"{rate:.2f}" for rate in success_rates]
-            row.extend(success_rates)
-        table.append(row)
-    # Print table using tabulate
-    print(tabulate.tabulate(table, headers='firstrow', tablefmt='latex_booktabs'))
+            success_rates = [get_success_rates_for_experiment(dim, subdataset, filtration) for filtration in
+                             filtrations]
+            total_success_rates.extend(success_rates)
+        max_value = max(total_success_rates)
+        # Format the rates, highlight the max
+        formatted_rates = [format_bold(rate, max_value) for rate in total_success_rates]
+        row.extend(formatted_rates)
+        table_latex += " & ".join(row) + " \\\\\n"
+
+    # End table
+    table_latex += "\\bottomrule\n"
+    table_latex += "\\end{tabular}"
+
+    # Save or print your table
+    with open(os.path.join(results_dir, 'results_table.tex'), 'w') as file:
+        file.write(table_latex)
+
+    print("Table has been generated and saved to results_table.tex")
 
 
 def brec_experiments() -> None:
