@@ -2,7 +2,7 @@ import gudhi as gd
 import networkx as nx
 import numpy as np
 
-from ph.filtrations import ollivier_ricci_curvature
+from ph.filtrations import ollivier_ricci_curvature, forman_curvature
 from utils import propagate_node_attribute_to_edges, propagate_edge_attribute_to_nodes
 
 
@@ -61,9 +61,9 @@ def get_filtration_annotated_graph(graph: nx.Graph, filtration_fn: callable, nod
             graph, "filtration", pooling_fn=lambda x: -1
         )
     # FIX: propagate_edge_attribute_to_nodes does not propagate to nodes that are not connected to any other node.
-    # As the only edge-filtration is the Ollivier-Ricci curvature, and the filtration values for nodes are
-    # set to -1 by default, we can use this value to fill the missing values.
-    if filtration_fn == ollivier_ricci_curvature:
+    # As the only edge-filtrations are the Ollivier--Ricci and the Forman--Ricci curvatures, and the filtration values
+    # for nodes are set to -1 by default, we can use this value to fill the missing values.
+    if filtration_fn == ollivier_ricci_curvature or filtration_fn == forman_curvature:
         nx.set_node_attributes(graph, -1, "filtration")
     return graph
 
