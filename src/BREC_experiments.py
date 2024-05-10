@@ -154,7 +154,7 @@ def generate_table(results_dir: str) -> None:
 
     def get_success_rates_for_experiment(
             dim: int, subdataset: str, filtration: str
-    ) -> dict:
+    ) -> float:
         filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
         with open(os.path.join(results_dir, filename), "r") as file:
             rates = json.load(file)
