@@ -1,31 +1,46 @@
 """Curvature measures for graphs."""
-import warnings
-from typing import Literal
 
-import ot
+import warnings
+
+import gudhi as gd
 import networkx as nx
 import numpy as np
+import ot
+
+from ph.distances import generate_shortest_path_distance_matrix
 
 
 def get_filtration_types():
-    return ['degree', 'ollivier_ricci_curvature', 'forman_ricci_curvature', 'laplacian']
+    return ["degree", "ollivier_ricci_curvature", "forman_ricci_curvature", "laplacian", 'vietoris_rips']
 
 
-def get_filtration_function(filtration_type: Literal['degree', 'curvature', 'laplacian']) -> callable:
+def get_filtration_function(
+        filtration_type: str
+) -> callable:
     """
     It returns the filtration function and a boolean to indicate if it is a node-level filtration.
     :param filtration_type:
     :return:
     """
     match filtration_type:
-        case 'degree':
+        case "degree":
             return degrees, True
-        case 'ollivier_ricci_curvature':
+        case "ollivier_ricci_curvature":
             return ollivier_ricci_curvature, False
-        case 'forman_ricci_curvature':
+        case "forman_ricci_curvature":
             return forman_curvature, False
-        case 'laplacian':
+        case "laplacian":
             return laplacian_eigenvalues, True
+        case "vietoris_rips":
+            return vietoris_rips, False
+        case _:
+            raise TypeError(f"Filtration type {filtration_type} not recognized.")
+
+
+def vietoris_rips(G: nx.Graph) -> gd.RipsComplex:
+    distance_matrix = generate_shortest_path_distance_matrix(G)
+    cplx = gd.RipsComplex(distance_matrix=distance_matrix)
+    return cplx
 
 
 def ollivier_ricci_curvature(G, alpha=0.0, weight=None, prob_fn=None) -> np.ndarray:
@@ -133,9 +148,7 @@ def _forman_curvature_unweighted(G):
         target_neighbours = set(G.neighbors(target))
 
         n_triangles = len(source_neighbours.intersection(target_neighbours))
-        curvature.append(
-            float(4 - source_degree - target_degree + 3 * n_triangles)
-        )
+        curvature.append(float(4 - source_degree - target_degree + 3 * n_triangles))
 
     return np.asarray(curvature)
 

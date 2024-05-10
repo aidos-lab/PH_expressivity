@@ -24,7 +24,7 @@ class BRECDataset(Dataset):
         self.graphs = self.load_and_process_graphs()
 
     def get_raw_dataset_path(self):
-        return os.path.join(self.save_dir, 'brec_nonGNN.npy')
+        return os.path.join(self.save_dir, "brec_nonGNN.npy")
 
     def dataset_is_downloaded(self):
         return os.path.exists(self.get_raw_dataset_path())
@@ -36,7 +36,8 @@ class BRECDataset(Dataset):
             print("Downloading the dataset")
             download_file(
                 "https://github.com/GraphPKU/BREC/raw/966b5ed5c27bf6372ea081f90ef8c8b2a3342ebc/Non-GNNs/brec_nonGNN.npy",
-                self.get_raw_dataset_path())
+                self.get_raw_dataset_path(),
+            )
 
     def prepare_dataset(self):
         self.download_dataset_if_needed()
@@ -58,5 +59,5 @@ class BRECDataset(Dataset):
         return self.graphs[idx]
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     dataset = BRECDataset(save_dir="../../data/BREC")

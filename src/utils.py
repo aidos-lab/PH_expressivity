@@ -14,10 +14,10 @@ def create_folder_if_not_exists(path: str):
 def download_file(url: str, filepath: str):
     response = requests.get(url, stream=True)
     # Size in bytes
-    total_size = int(response.headers.get('content-length', 0))
+    total_size = int(response.headers.get("content-length", 0))
     block_size = 1024
     # Downloading using progress bar
-    with tqdm(total=total_size, unit='B', unit_scale=True) as pbar:
+    with tqdm(total=total_size, unit="B", unit_scale=True) as pbar:
         with open(filepath, "wb") as file:
             for data in response.iter_content(block_size):
                 file.write(data)
