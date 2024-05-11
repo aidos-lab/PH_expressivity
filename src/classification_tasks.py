@@ -101,7 +101,7 @@ def run_molhiv_dataset_classification(dataset_name: str, filtration_fn_name, k):
     X_test = obtain_input_from_graphs(graphs_test, filtration_fn_name, k)
     # Perform classification.
     clf = RandomForestClassifier(random_state=RANDOM_SEED)
-    clf.fit(X_train, y_train)
+    clf.fit(X_train, y_train.squeeze())
     # Test the classifier.
     evaluator = Evaluator(name="ogbg-molhiv")
     y_pred = clf.predict(X_test).reshape(-1, 1)
@@ -202,9 +202,7 @@ def classification_experiments() -> None:
     parser = generate_parser()
     args = parser.parse_args()
     if args.table:
-        print("Generating table")
         generate_table_classification(args.results_dir_root)
-        print("Table generated")
     elif args.all:
         perform_all_experiments(args.results_dir_root, overwrite=args.overwrite)
     else:

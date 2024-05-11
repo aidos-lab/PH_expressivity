@@ -46,6 +46,12 @@ def get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_co
     return table_latex
 
 
+def get_tail_table():
+    table_latex = "\\bottomrule\n"
+    table_latex += "\\end{tabular}"
+    return table_latex
+
+
 def generate_table_brec(results_dir: str) -> None:
     """
     Generates a LaTeX booktabs table with the results of the experiments. The table has a first column representing
@@ -143,13 +149,13 @@ def generate_table_brec(results_dir: str) -> None:
     # Format the rates, highlight the max
     formatted_avg_rates = [format_bold(rate, max_value) for rate in avg_success_rates]
     avg_row.extend(formatted_avg_rates)
+
     table_latex += "\\cmidrule(lr){" + str(2) + "-" + str(num_columns + 1) + "}\n"
     table_latex += " & ".join(avg_row) + " \\\\\n"
     # End table
-    table_latex += "\\bottomrule\n"
-    table_latex += "\\end{tabular}"
+    table_latex += get_tail_table()
 
-    # Save or print your table
+    # Save table
     with open(os.path.join(results_dir, "results_table.tex"), "w") as file:
         file.write(table_latex)
 
@@ -158,7 +164,32 @@ def generate_table_brec(results_dir: str) -> None:
 
 def generate_table_classification(results_dir: str):
     filtration_keys = list(filtration_names.keys())
-    dataset_names = list(filter(lambda x: os.path.isdir(x), os.listdir(results_dir)))
+
+    def format_scores(total_scores: list) -> list:
+        max_value = max([avg for avg, _ in total_scores if avg != "-"])
+        formatted_scores = []
+        for avg, std in total_scores:
+            if avg == "-":
+                formatted_scores.append("-")
+            else:
+                formatted_scores.append(
+                    f"\\textbf{{{avg:.3f} $\\pm$ {std:.3f}}}"
+                    if np.isclose(avg, max_value)
+                    else f"{avg:.3f} $\\pm$ {std:.3f}"
+                )
+        return formatted_scores
+
+    def get_avg_std_scores(dim: int, dataset: str, filtration: str) -> tuple:
+        filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
+        if not os.path.exists(os.path.join(results_dir, dataset, filename)):
+            return "-", "-"
+        with open(os.path.join(results_dir, dataset, filename), "r") as file:
+            scores = np.array(json.load(file)["scores"])
+            avg = np.mean(scores)
+            std = np.std(scores)
+        return avg, std
+
+    dataset_names = list(filter(lambda x: os.path.isdir(os.path.join(results_dir, x)), os.listdir(results_dir)))
     filtrations = list(filtration_names.keys())
     experiments_dimensions = set(
         [
@@ -178,7 +209,19 @@ def generate_table_classification(results_dir: str):
     for dataset in dataset_names:
         row = [dataset.replace("_", "\_")]
         total_scores = []
-    for dim in range(minimum_dimension, maximum_dimension + 1):
-        avg_std_scores = [
+        for dim in range(minimum_dimension, maximum_dimension + 1):
+            avg_std_scores = [
+                get_avg_std_scores(dim, dataset, filtration) for filtration in filtrations
+            ]
+            total_scores.extend(avg_std_scores)
+        # Format the rates
+        formatted_scores = format_scores(total_scores)
+        row.extend(formatted_scores)
+        table_latex += " & ".join(row) + " \\\\\n"
+        # End table
+        table_latex += get_tail_table()
+        # Save table
+        with open(os.path.join(results_dir, "results_table.tex"), "w") as file:
+            file.write(table_latex)
 
-        ]
+        print("Table has been generated and saved to results_table.tex")
