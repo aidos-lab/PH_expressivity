@@ -112,6 +112,14 @@ def run_molhiv_dataset_classification(dataset_name: str, filtration_fn_name, k):
 
 def generate_parser():
     parser = argparse.ArgumentParser(description="Run classification experiments.")
+    # Add a flag that allows to generate a table with the results of the experiments
+    parser.add_argument(
+        "-t",
+        "--table",
+        action="store_true",
+        help="Generate a table with the results of the experiments. If this flag is set, the filtration, "
+             "max-dimension, and datasets-dir arguments will be ignored. Also, the all flag will be ignored",
+    )
     parser.add_argument(
         "--dataset",
         type=str,

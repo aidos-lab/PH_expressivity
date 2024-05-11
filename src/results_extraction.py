@@ -5,6 +5,46 @@ import numpy as np
 
 from datasets.BRECDataset import BRECDataset
 
+filtration_names = {
+    "D": "degrees",
+    "O": "ollivier_ricci_curvature",
+    "F": "forman_curvature",
+    "L": "laplacian_eigenvalues",
+    "V": "vietoris_rips",
+}
+
+
+def get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_columns):
+    table_latex = "\\begin{tabular}{l" + " c" * num_columns + " }\n"
+    table_latex += "\\toprule\n"
+
+    # First header row with 'Data' label and 'k = x' labels spanning len(filtration_keys) columns each
+    table_latex += "\\multirow{" + str(len(filtration_keys)) + "}{*}{Data} "
+    for dim in range(minimum_dimension, maximum_dimension + 1):
+        table_latex += (
+                " & \\multicolumn{"
+                + str(len(filtration_keys))
+                + "}{c}{$k = "
+                + str(dim)
+                + "$}"
+        )
+    table_latex += " \\\\\n"
+
+    # Second header row with 'Filtration' multicolumn and a midrule underneath
+    table_latex += "\\cmidrule(lr){" + str(2) + "-" + str(num_columns + 1) + "}\n"
+    table_latex += " & \\multicolumn{" + str(num_columns) + "}{c}{Filtration} \\\\\n"
+    table_latex += "\\cmidrule(lr){" + str(2) + "-" + str(num_columns + 1) + "}\n"
+
+    # Third header row with filtration methods.
+    table_latex += (
+            " & "
+            + " & ".join(filtration_keys * (maximum_dimension - minimum_dimension + 1))
+            + " \\\\\n"
+    )
+
+    table_latex += "\\midrule\n"
+    return table_latex
+
 
 def generate_table_brec(results_dir: str) -> None:
     """
@@ -17,14 +57,6 @@ def generate_table_brec(results_dir: str) -> None:
     that a continuous range of dimensions was used in the experiments.
     :param results_dir: The directory where the results of the experiments are stored.
     """
-
-    filtration_names = {
-        "D": "degrees",
-        "O": "ollivier_ricci_curvature",
-        "F": "forman_curvature",
-        "L": "laplacian_eigenvalues",
-        "V": "vietoris_rips",
-    }
     filtration_keys = list(filtration_names.keys())
 
     def get_success_rates_for_experiment(
@@ -65,34 +97,7 @@ def generate_table_brec(results_dir: str) -> None:
     num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtrations)
 
     # Begin the LaTeX table construction
-    table_latex = "\\begin{tabular}{l" + " c" * num_columns + " }\n"
-    table_latex += "\\toprule\n"
-
-    # First header row with 'Data' label and 'k = x' labels spanning len(filtration_keys) columns each
-    table_latex += "\\multirow{" + str(len(filtration_keys)) + "}{*}{Data} "
-    for dim in range(minimum_dimension, maximum_dimension + 1):
-        table_latex += (
-                " & \\multicolumn{"
-                + str(len(filtration_keys))
-                + "}{c}{$k = "
-                + str(dim)
-                + "$}"
-        )
-    table_latex += " \\\\\n"
-
-    # Second header row with 'Filtration' multicolumn and a midrule underneath
-    table_latex += "\\cmidrule(lr){" + str(2) + "-" + str(num_columns + 1) + "}\n"
-    table_latex += " & \\multicolumn{" + str(num_columns) + "}{c}{Filtration} \\\\\n"
-    table_latex += "\\cmidrule(lr){" + str(2) + "-" + str(num_columns + 1) + "}\n"
-
-    # Third header row with filtration methods.
-    table_latex += (
-            " & "
-            + " & ".join(filtration_keys * (maximum_dimension - minimum_dimension + 1))
-            + " \\\\\n"
-    )
-
-    table_latex += "\\midrule\n"
+    table_latex = get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_columns)
     all_success_rates = []
     # Add the content of the table
     subdatasets_examples = []
@@ -152,4 +157,28 @@ def generate_table_brec(results_dir: str) -> None:
 
 
 def generate_table_classification(results_dir: str):
-    pass
+    filtration_keys = list(filtration_names.keys())
+    dataset_names = list(filter(lambda x: os.path.isdir(x), os.listdir(results_dir)))
+    filtrations = list(filtration_names.keys())
+    experiments_dimensions = set(
+        [
+            int(filename.split("_")[2])
+            for dataset_name in dataset_names
+            for filename in os.listdir(os.path.join(results_dir, dataset_name))
+            if filename.endswith(".json")
+        ]
+    )
+    minimum_dimension, maximum_dimension = min(experiments_dimensions), max(
+        experiments_dimensions
+    )
+    # Determine the number of columns for multicolumn based on dimensions
+    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtrations)
+    # Begin the LaTeX table construction
+    table_latex = get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_columns)
+    for dataset in dataset_names:
+        row = [dataset.replace("_", "\_")]
+        total_scores = []
+    for dim in range(minimum_dimension, maximum_dimension + 1):
+        avg_std_scores = [
+
+        ]
