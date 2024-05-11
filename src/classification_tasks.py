@@ -170,7 +170,7 @@ def perform_all_experiments(results_dir_root, max_dim=2, overwrite=False):
         for max_dimension in max_dimensions:
             for dataset_name in dataset_names:
                 print(
-                    f"Performing experiment with filtration {filtration} and max-dimension {max_dim}"
+                    f"Performing experiment with filtration {filtration} and max-dimension {max_dimension}"
                     f" in dataset {dataset_name}"
                 )
                 perform_single_experiment(

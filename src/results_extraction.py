@@ -218,10 +218,10 @@ def generate_table_classification(results_dir: str):
         formatted_scores = format_scores(total_scores)
         row.extend(formatted_scores)
         table_latex += " & ".join(row) + " \\\\\n"
-        # End table
-        table_latex += get_tail_table()
-        # Save table
-        with open(os.path.join(results_dir, "results_table.tex"), "w") as file:
-            file.write(table_latex)
+    # End table
+    table_latex += get_tail_table()
+    # Save table
+    with open(os.path.join(results_dir, "results_table.tex"), "w") as file:
+        file.write(table_latex)
 
-        print("Table has been generated and saved to results_table.tex")
+    print("Table has been generated and saved to results_table.tex")
