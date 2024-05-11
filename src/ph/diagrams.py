@@ -47,7 +47,7 @@ def calculate_persistent_homology(G: nx.Graph, k: int = 3):
 
 
 def get_filtration_annotated_graph_non_vr(
-        graph: nx.Graph, filtration_fn: callable, node_level: bool = False
+    graph: nx.Graph, filtration_fn: callable, node_level: bool = False
 ) -> nx.Graph:
     graph = graph.copy()  # We don't want to change the original graph
     filtration_values = filtration_fn(graph)
@@ -72,7 +72,7 @@ def get_filtration_annotated_graph_non_vr(
 
 
 def get_filtration_annotated_graph(
-        graph: nx.Graph, filtration_fn: callable, node_level: bool = False
+    graph: nx.Graph, filtration_fn: callable, node_level: bool = False
 ) -> nx.Graph:
     if filtration_fn == vietoris_rips:
         return filtration_fn(graph)
@@ -81,7 +81,7 @@ def get_filtration_annotated_graph(
 
 
 def calculate_persistence_diagram(
-        graph: nx.Graph, filtration_fn: callable, k: int, node_level: bool = False
+    graph: nx.Graph, filtration_fn: callable, k: int, node_level: bool = False
 ) -> np.ndarray:
     if filtration_fn == vietoris_rips:
         cmplx = filtration_fn(graph)
@@ -95,7 +95,7 @@ def calculate_persistence_diagram(
 
 
 def calculate_persistence_diagrams(
-        graphs: nx.Graph, filtration_fn: callable, k: int, node_level: bool = False
+    graphs: list[nx.Graph], filtration_fn: callable, k: int, node_level: bool = False
 ) -> list[np.ndarray]:
     persistence_diagrams = [
         calculate_persistence_diagram(graph, filtration_fn, k, node_level)
@@ -105,7 +105,7 @@ def calculate_persistence_diagrams(
 
 
 def are_persistence_diagrams_equal(
-        pd1: np.ndarray, pd2: np.ndarray, distance_threshold: float = 1e-8
+    pd1: np.ndarray, pd2: np.ndarray, distance_threshold: float = 1e-8
 ) -> bool:
     """Compare two persistence diagrams using the bottleneck distance."""
     bottleneck_distance = gd.bottleneck_distance(pd1, pd2)

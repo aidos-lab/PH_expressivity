@@ -4,6 +4,7 @@ import os
 import networkx as nx
 import numpy as np
 import requests
+from torch_geometric.utils import to_networkx
 from tqdm import tqdm
 
 
@@ -102,3 +103,61 @@ def propagate_edge_attribute_to_nodes(G, attribute, pooling_fn=np.sum):
     }
 
     nx.set_node_attributes(G, node_attributes, name=attribute)
+
+
+def pad_diagrams(diagrams):
+    """Pad persistence diagrams to be of the same length."""
+    D = np.vstack(diagrams)
+
+    min_d = int(np.min(D[:, 2]))
+    max_d = int(np.max(D[:, 2]))
+
+    max_features_per_dim = {}
+
+    for diagram in diagrams:
+        for dim in range(min_d, max_d + 1):
+            n_features = np.sum(diagram[:, 2] == dim)
+
+            max_features_per_dim[dim] = max(
+                n_features, max_features_per_dim.get(dim, 2)
+            )
+
+    for dim, max_features in max_features_per_dim.items():
+        for index, diagram in enumerate(diagrams):
+            n_features = np.sum(diagram[:, 2] == dim)
+
+            offset = max_features - n_features
+            padding = np.zeros((offset, 3))
+
+            # Ensure that values are being padded with the right
+            # dimension.
+            padding[:, 2] = dim
+
+            # Somewhat inelegant: we just replace the stored diagram
+            # with a padded one.
+            diagrams[index] = np.vstack((diagram, padding))
+
+    return diagrams
+
+
+def to_networkx_classification_datasets(data):
+    G = nx.Graph()
+    G.add_nodes_from(range(data.num_nodes), attr=data.x)
+
+    for i, (u, v) in enumerate(data.edge_index.t().tolist()):
+        G.add_edge(u, v)
+        G[u][v]["weight"] = 1  # set weights to be 1
+        try:
+            G[u][v]["edge_attr"] = data.edge_attr[i]
+        except:
+            continue
+
+    for i, feat_dict in G.nodes(data=True):
+        try:
+            feat_dict.update({"x": data.x[i]})
+            feat_dict.update({"edge_attr": data.edge_attr[i]})
+        except:
+            continue
+    G.graph["y"] = data.y
+
+    return G

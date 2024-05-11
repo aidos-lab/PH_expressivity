@@ -44,7 +44,7 @@ def generate_parser() -> argparse.ArgumentParser:
         "--all",
         action="store_true",
         help="Perform the experiments on all the available filtrations and dimensions. If this flag is set, the "
-             "filtration and max-dimension arguments will be ignored",
+        "filtration and max-dimension arguments will be ignored",
     )
     # Add a flag that allows to generate a table with the results of the experiments
     parser.add_argument(
@@ -52,13 +52,13 @@ def generate_parser() -> argparse.ArgumentParser:
         "--table",
         action="store_true",
         help="Generate a table with the results of the experiments. If this flag is set, the filtration, "
-             "max-dimension, and datasets-dir arguments will be ignored. Also, the all flag will be ignored",
+        "max-dimension, and datasets-dir arguments will be ignored. Also, the all flag will be ignored",
     )
     return parser
 
 
 def are_graphs_isomorphic_according_to_persistence_diagrams(
-        graph1_ppdd: np.ndarray, graph2_ppdd: np.ndarray
+    graph1_ppdd: np.ndarray, graph2_ppdd: np.ndarray
 ) -> bool:
     max_dim_graph1, max_dim_graph2 = int(max(graph1_ppdd[:, 2])), int(
         max(graph2_ppdd[:, 2])
@@ -93,11 +93,11 @@ def evaluate_on_brec_subsets(persistence_diagrams_pairs: list) -> dict:
 
 
 def perform_brec_experiment(
-        filtration_fn: callable,
-        node_level: bool,
-        max_dimension: int,
-        dataset_dir: str,
-        results_dir: str,
+    filtration_fn: callable,
+    node_level: bool,
+    max_dimension: int,
+    dataset_dir: str,
+    results_dir: str,
 ) -> None:
     brec_dataset = BRECDataset(dataset_dir)
     persistence_diagrams_pairs = [
@@ -108,10 +108,10 @@ def perform_brec_experiment(
     # Save the results in JSON format
     create_folder_if_not_exists(results_dir)
     with open(
-            os.path.join(
-                results_dir, f"max_dim_{max_dimension}_filt_{filtration_fn.__name__}.json"
-            ),
-            "w",
+        os.path.join(
+            results_dir, f"max_dim_{max_dimension}_filt_{filtration_fn.__name__}.json"
+        ),
+        "w",
     ) as file:
         json.dump(success_rates, file, indent=4)
 
@@ -153,14 +153,18 @@ def generate_table(results_dir: str) -> None:
     filtration_keys = list(filtration_names.keys())
 
     def get_success_rates_for_experiment(
-            dim: int, subdataset: str, filtration: str
-    ) -> float:
+        dim: int, subdataset: str, filtration: str
+    ) -> float | str:
         filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
+        if not os.path.exists(os.path.join(results_dir, filename)):
+            return "-"
         with open(os.path.join(results_dir, filename), "r") as file:
             rates = json.load(file)
         return rates[subdataset]
 
     def format_bold(value, max_value):
+        if value == "-":
+            return value
         return f"\\textbf{{{value:.3f}}}" if value == max_value else f"{value:.3f}"
 
     if not os.path.exists(results_dir):
@@ -193,11 +197,11 @@ def generate_table(results_dir: str) -> None:
     table_latex += "\\multirow{" + str(len(filtration_keys)) + "}{*}{Data} "
     for dim in range(minimum_dimension, maximum_dimension + 1):
         table_latex += (
-                " & \\multicolumn{"
-                + str(len(filtration_keys))
-                + "}{c}{$k = "
-                + str(dim)
-                + "$}"
+            " & \\multicolumn{"
+            + str(len(filtration_keys))
+            + "}{c}{$k = "
+            + str(dim)
+            + "$}"
         )
     table_latex += " \\\\\n"
 
@@ -208,9 +212,9 @@ def generate_table(results_dir: str) -> None:
 
     # Third header row with filtration methods.
     table_latex += (
-            " & "
-            + " & ".join(filtration_keys * (maximum_dimension - minimum_dimension + 1))
-            + " \\\\\n"
+        " & "
+        + " & ".join(filtration_keys * (maximum_dimension - minimum_dimension + 1))
+        + " \\\\\n"
     )
 
     table_latex += "\\midrule\n"
@@ -228,18 +232,23 @@ def generate_table(results_dir: str) -> None:
                 for filtration in filtrations
             ]
             total_success_rates.extend(success_rates)
-        max_value = max(total_success_rates)
+        max_value = max(
+            [rate for rate in total_success_rates if rate != "-"]
+        )  # Discard non-computed rates
         # Format the rates, highlight the max
         formatted_rates = [format_bold(rate, max_value) for rate in total_success_rates]
         row.extend(formatted_rates)
         table_latex += " & ".join(row) + " \\\\\n"
-        all_success_rates.append(total_success_rates[:])
+        all_success_rates.append(
+            [rate if rate != "-" else -1.0 for rate in total_success_rates]
+        )
     # Add the averages for each column as a new rowç
     total_number_of_graphs = (
-            BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[-1]][1]
-            - BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[0]][0]
+        BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[-1]][1]
+        - BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[0]][0]
     )
     avg_row = [f"Average ({total_number_of_graphs})"]
+    # Compute the average success rates
     all_success_rates = np.array(all_success_rates)
     # Average by column
     subdatasets_examples = np.array(subdatasets_examples)
@@ -247,6 +256,10 @@ def generate_table(results_dir: str) -> None:
         all_success_rates, axis=0, weights=subdatasets_examples
     )
     max_value = max(avg_success_rates)
+    # Now, as experiments with average = -1.0 are the ones that were not computed, we will replace them with '-'
+    avg_success_rates = [
+        rate if not np.isclose(rate, -1.0) else "-" for rate in avg_success_rates
+    ]
     # Format the rates, highlight the max
     formatted_avg_rates = [format_bold(rate, max_value) for rate in avg_success_rates]
     avg_row.extend(formatted_avg_rates)

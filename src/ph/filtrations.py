@@ -11,12 +11,16 @@ from ph.distances import generate_shortest_path_distance_matrix
 
 
 def get_filtration_types():
-    return ["degree", "ollivier_ricci_curvature", "forman_ricci_curvature", "laplacian", 'vietoris_rips']
+    return [
+        "degree",
+        "ollivier_ricci_curvature",
+        "forman_ricci_curvature",
+        "laplacian",
+        "vietoris_rips",
+    ]
 
 
-def get_filtration_function(
-        filtration_type: str
-) -> callable:
+def get_filtration_function(filtration_type: str) -> callable:
     """
     It returns the filtration function and a boolean to indicate if it is a node-level filtration.
     :param filtration_type:
