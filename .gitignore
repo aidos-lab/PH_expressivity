@@ -260,3 +260,7 @@ poetry.toml
 
 # LSP config files
 pyrightconfig.json
+
+# Own folders
+results/
+data/
