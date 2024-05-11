@@ -11,6 +11,7 @@ from torch_geometric.datasets import TUDataset
 
 from ph.diagrams import calculate_persistence_diagrams
 from ph.filtrations import get_filtration_function, get_filtration_types
+from results_extraction import generate_table_classification
 from utils import pad_diagrams, to_networkx_classification_datasets
 
 from gtda.diagrams import PersistenceImage
@@ -192,7 +193,11 @@ def perform_single_experiment(
 def classification_experiments() -> None:
     parser = generate_parser()
     args = parser.parse_args()
-    if args.all:
+    if args.table:
+        print("Generating table")
+        generate_table_classification(args.results_dir_root)
+        print("Table generated")
+    elif args.all:
         perform_all_experiments(args.results_dir_root, overwrite=args.overwrite)
     else:
         if args.filtration is None or args.max_dimension is None:
