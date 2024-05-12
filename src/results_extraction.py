@@ -6,10 +6,10 @@ import numpy as np
 from datasets.BRECDataset import BRECDataset
 
 filtration_names = {
-    "D": "degrees",
+    "D": "degree",
     "O": "ollivier_ricci_curvature",
-    "F": "forman_curvature",
-    "L": "laplacian_eigenvalues",
+    "F": "forman_ricci_curvature",
+    "L": "laplacian",
     "V": "vietoris_rips",
 }
 
