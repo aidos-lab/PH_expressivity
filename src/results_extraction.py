@@ -4,6 +4,7 @@ import os
 import numpy as np
 
 from datasets.brec_dataset import BRECDataset
+from datasets.simple_isomorphism_datasets import get_simple_isomorphism_dataset_names
 
 filtration_names = {
     "D": "degree",
@@ -98,9 +99,8 @@ def generate_table_brec(results_dir: str) -> None:
     # Remove the 'Reliability' key, as this is not considered in the results of the BREC paper experiments and
     # it is used for other purposes
     subdatasets.remove("Reliability")
-    filtrations = list(filtration_names.keys())
     # Determine the number of columns for multicolumn based on dimensions
-    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtrations)
+    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtration_keys)
 
     # Begin the LaTeX table construction
     table_latex = get_head_table(
@@ -117,7 +117,7 @@ def generate_table_brec(results_dir: str) -> None:
         for dim in range(minimum_dimension, maximum_dimension + 1):
             success_rates = [
                 get_success_rates_for_experiment(dim, subdataset, filtration)
-                for filtration in filtrations
+                for filtration in filtration_keys
             ]
             total_success_rates.extend(success_rates)
         max_value = max(
@@ -175,9 +175,9 @@ def generate_table_classification(results_dir: str):
                 formatted_scores.append("-")
             else:
                 formatted_scores.append(
-                    f"\\textbf{{{avg:.2f} $\\pm$ {std:.2f}}}"
+                    f"\\textbf{{{avg:.3f} $\\pm$ {std:.3f}}}"
                     if np.isclose(avg, max_value)
-                    else f"{avg:.2f} $\\pm$ {std:.2f}"
+                    else f"{avg:.3f} $\\pm$ {std:.3f}"
                 )
         return formatted_scores
 
@@ -197,7 +197,6 @@ def generate_table_classification(results_dir: str):
             os.listdir(results_dir),
         )
     )
-    filtrations = list(filtration_names.keys())
     experiments_dimensions = set(
         [
             int(filename.split("_")[2])
@@ -210,7 +209,7 @@ def generate_table_classification(results_dir: str):
         experiments_dimensions
     )
     # Determine the number of columns for multicolumn based on dimensions
-    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtrations)
+    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtration_keys)
     # Begin the LaTeX table construction
     table_latex = get_head_table(
         minimum_dimension, maximum_dimension, filtration_keys, num_columns
@@ -221,10 +220,10 @@ def generate_table_classification(results_dir: str):
         for dim in range(minimum_dimension, maximum_dimension + 1):
             avg_std_scores = [
                 get_avg_std_scores(dim, dataset, filtration)
-                for filtration in filtrations
+                for filtration in filtration_keys
             ]
             total_scores.extend(avg_std_scores)
-        # Format the rates
+        # Format the scores
         formatted_scores = format_scores(total_scores)
         row.extend(formatted_scores)
         table_latex += " & ".join(row) + " \\\\\n"
@@ -237,5 +236,81 @@ def generate_table_classification(results_dir: str):
     print("Table has been generated and saved to results_table.tex")
 
 
+def generate_table_for_specific_simple_graph_dataset(
+    results_dir: str, dataset_name: str
+):
+    results_dir = os.path.join(results_dir, dataset_name)
+
+    def get_success_rate(dim, subdataset_name, filtration):
+        filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
+        if not os.path.exists(os.path.join(results_dir, subdataset_name, filename)):
+            return "-", "-"
+        with open(os.path.join(results_dir, subdataset_name, filename), "r") as file:
+            success_rate = np.array(json.load(file))
+        return success_rate
+
+    def format_success_rates(total_success_rates: list):
+        max_value = max([avg for avg, _ in total_success_rates if avg != "-"])
+        formatted_success_rates = []
+        for success_rate in total_success_rates:
+            if success_rate == "-":
+                formatted_success_rates.append("-")
+            else:
+                formatted_success_rates.append(
+                    f"\\textbf{{{success_rate:.2f}}}"
+                    if np.isclose(success_rate, max_value)
+                    else f"{success_rate:.2f}"
+                )
+        return formatted_success_rates
+
+    filtration_keys = list(filtration_names.keys())
+    subdataset_names = list(
+        filter(
+            lambda x: os.path.isdir(os.path.join(results_dir, x)),
+            os.listdir(results_dir),
+        )
+    )
+    # Order the names by lexicographic order
+    subdataset_names = sorted(subdataset_names)
+    experiments_dimensions = set(
+        [
+            int(filename.split("_")[2])
+            for subdataset_name in subdataset_names
+            for filename in os.listdir(os.path.join(results_dir, subdataset_name))
+            if filename.endswith(".json")
+        ]
+    )
+    minimum_dimension, maximum_dimension = min(experiments_dimensions), max(
+        experiments_dimensions
+    )
+    # Determine the number of columns for multicolumn based on dimensions
+    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtration_keys)
+    # Begin the LaTeX table construction
+    table_latex = get_head_table(
+        minimum_dimension, maximum_dimension, filtration_keys, num_columns
+    )
+    for subdataset_name in subdataset_names:
+        row = [f"\\texttt{{{subdataset_name}}}"]
+        total_success_rates = []
+        for dim in range(minimum_dimension, maximum_dimension + 1):
+            success_rates = [
+                get_success_rate(dim, subdataset_name, filtration)
+                for filtration in filtration_keys
+            ]
+            total_success_rates.extend(success_rates)
+        # Format the rates
+        formatted_success_rates = format_success_rates(total_success_rates)
+        row.extend(formatted_success_rates)
+        table_latex += " & ".join(row) + " \\\\\n"
+    # End table
+    table_latex += get_tail_table()
+    # Save table
+    with open(os.path.join(results_dir, "results_table.tex"), "w") as file:
+        file.write(table_latex)
+    print("Table has been generated and saved to results_table.tex")
+
+
 def generate_table_isomorphism_experiments(results_dir: str):
-    pass  # TODO
+    dataset_names = get_simple_isomorphism_dataset_names()
+    for name in dataset_names:
+        generate_table_for_specific_simple_graph_dataset(results_dir, name)

@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+from itertools import combinations
 
 import numpy as np
 
@@ -9,16 +10,12 @@ from datasets.simple_isomorphism_datasets import (
     load_cubic_dataset,
     load_strongly_regular_dataset,
     load_minimal_cayley_dataset,
-    obtain_graph_pairs,
+    get_simple_isomorphism_dataset_names,
 )
-from ph.diagrams import calculate_persistence_diagrams
+from ph.diagrams import calculate_persistence_diagram
 from ph.filtrations import get_filtration_types, get_filtration_function
 from results_extraction import generate_table_isomorphism_experiments
 from utils import create_folder_if_not_exists
-
-
-def get_dataset_names():
-    return ["cubic", "strongly_regular", "minimal_cayley"]
 
 
 def get_max_dimensions(dataset_name):
@@ -50,7 +47,7 @@ def generate_parser() -> argparse.ArgumentParser:
         "-d",
         "-dataset",
         type=str,
-        help=f"Name of the dataset. Choose between {', '.join(get_dataset_names())}",
+        help=f"Name of the dataset. Choose between {', '.join(get_simple_isomorphism_dataset_names())}",
     )
     parser.add_argument(
         "-i",
@@ -90,7 +87,7 @@ def generate_parser() -> argparse.ArgumentParser:
 
 
 def perform_all_experiments(results_dir_root, dataset_dir_root, overwrite=False):
-    dataset_names = get_dataset_names()
+    dataset_names = get_simple_isomorphism_dataset_names()
     filtrations = get_filtration_types()
     for dataset_name in dataset_names:
         max_dim = get_max_dimensions(dataset_name)
@@ -135,6 +132,23 @@ def evaluate_success_rate(subdatasets_ppdd):
     return success_rates_subdatasets
 
 
+def get_subdataset_persistence_diagrams(subdatasets, filtration_fn, k, node_level):
+    subdatasets_ppdd = dict()
+    for name, graphs in subdatasets.items():
+        subdatasets_ppdd[name] = [
+            calculate_persistence_diagram(graph, filtration_fn, k, node_level)
+            for graph in graphs
+        ]
+    return subdatasets_ppdd
+
+
+def obtain_subdataset_pairs(subdatasets_ppdd):
+    subdatasets_pairs = dict()
+    for name, pd in subdatasets_ppdd.items():
+        subdatasets_pairs[name] = list(combinations(pd, 2))
+    return subdatasets_pairs
+
+
 def perform_single_experiment(
     results_dir_root,
     dataset_dir_root,
@@ -152,19 +166,19 @@ def perform_single_experiment(
         # Obtain filtration
         filtration_fn, node_level = get_filtration_function(filtration_name)
         # Perform the experiment
+        print("Loading the dataset...")
         subdatasets = load_isomorphism_dataset(dataset_name, dataset_dir_root)
-        subdatasets_pairs = obtain_graph_pairs(subdatasets)
+        print("Dataset loaded. Computing persistence diagrams for dataset...")
+        subdatasets_ppdd = get_subdataset_persistence_diagrams(
+            subdatasets, filtration_fn, max_dimension, node_level
+        )
+        print("Persistence diagrams computed. Obtaining persistence diagrams pairs...")
+        subdatasets_pairs = obtain_subdataset_pairs(subdatasets_ppdd)
+        print("Persistence diagrams pairs obtained. Performing experiment...")
         # Compute the persistent diagrams
-        subdatasets_ppdd = dict()
-        for name, pairs in subdatasets_pairs.items():
-            subdatasets_ppdd[name] = [
-                calculate_persistence_diagrams(
-                    pair, filtration_fn, max_dimension, node_level
-                )
-                for pair in pairs
-            ]
         # Evaluate the success rate
-        success_rates_subdatasets = evaluate_success_rate(subdatasets_ppdd)
+        success_rates_subdatasets = evaluate_success_rate(subdatasets_pairs)
+        print("Experiments performed. Saving results...")
         # Save the results in JSON format
         for name, success_rate in success_rates_subdatasets.items():
             results_subdatasets_dir = os.path.join(results_dir, name)
@@ -175,6 +189,7 @@ def perform_single_experiment(
             )
             with open(results_path_subdataset, "w") as file:
                 json.dump(success_rate, file, indent=4)
+        print("Done!")
 
 
 def simple_isomorphism_experiments():

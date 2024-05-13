@@ -1,7 +1,6 @@
 import os.path
 
 import networkx as nx
-from itertools import combinations
 
 
 def load_cubic_dataset(dataset_dir_root):
@@ -36,8 +35,5 @@ def load_subdatasets(dataset_path: str):
     return subdatasets
 
 
-def obtain_graph_pairs(subdatasets):
-    subdatasets_pairs = dict()
-    for name, graphs in subdatasets.items():
-        subdatasets_pairs[name] = list(combinations(graphs, 2))
-    return subdatasets_pairs
+def get_simple_isomorphism_dataset_names():
+    return ["cubic", "strongly_regular", "minimal_cayley"]
