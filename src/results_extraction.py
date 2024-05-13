@@ -3,7 +3,7 @@ import os
 
 import numpy as np
 
-from datasets.BRECDataset import BRECDataset
+from datasets.brec_dataset import BRECDataset
 
 filtration_names = {
     "D": "degree",
@@ -22,11 +22,11 @@ def get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_co
     table_latex += "\\multirow{" + str(len(filtration_keys)) + "}{*}{Data} "
     for dim in range(minimum_dimension, maximum_dimension + 1):
         table_latex += (
-                " & \\multicolumn{"
-                + str(len(filtration_keys))
-                + "}{c}{$k = "
-                + str(dim)
-                + "$}"
+            " & \\multicolumn{"
+            + str(len(filtration_keys))
+            + "}{c}{$k = "
+            + str(dim)
+            + "$}"
         )
     table_latex += " \\\\\n"
 
@@ -37,9 +37,9 @@ def get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_co
 
     # Third header row with filtration methods.
     table_latex += (
-            " & "
-            + " & ".join(filtration_keys * (maximum_dimension - minimum_dimension + 1))
-            + " \\\\\n"
+        " & "
+        + " & ".join(filtration_keys * (maximum_dimension - minimum_dimension + 1))
+        + " \\\\\n"
     )
 
     table_latex += "\\midrule\n"
@@ -66,7 +66,7 @@ def generate_table_brec(results_dir: str) -> None:
     filtration_keys = list(filtration_names.keys())
 
     def get_success_rates_for_experiment(
-            dim: int, subdataset: str, filtration: str
+        dim: int, subdataset: str, filtration: str
     ) -> float | str:
         filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
         if not os.path.exists(os.path.join(results_dir, filename)):
@@ -103,7 +103,9 @@ def generate_table_brec(results_dir: str) -> None:
     num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtrations)
 
     # Begin the LaTeX table construction
-    table_latex = get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_columns)
+    table_latex = get_head_table(
+        minimum_dimension, maximum_dimension, filtration_keys, num_columns
+    )
     all_success_rates = []
     # Add the content of the table
     subdatasets_examples = []
@@ -130,8 +132,8 @@ def generate_table_brec(results_dir: str) -> None:
         )
     # Add the averages for each column as a new rowç
     total_number_of_graphs = (
-            BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[-1]][1]
-            - BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[0]][0]
+        BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[-1]][1]
+        - BRECDataset.GRAPH_TYPES_AND_INDICES[subdatasets[0]][0]
     )
     avg_row = [f"Average ({total_number_of_graphs})"]
     # Compute the average success rates
@@ -173,9 +175,9 @@ def generate_table_classification(results_dir: str):
                 formatted_scores.append("-")
             else:
                 formatted_scores.append(
-                    f"\\textbf{{{avg:.3f} $\\pm$ {std:.3f}}}"
+                    f"\\textbf{{{avg:.2f} $\\pm$ {std:.2f}}}"
                     if np.isclose(avg, max_value)
-                    else f"{avg:.3f} $\\pm$ {std:.3f}"
+                    else f"{avg:.2f} $\\pm$ {std:.2f}"
                 )
         return formatted_scores
 
@@ -189,7 +191,12 @@ def generate_table_classification(results_dir: str):
             std = np.std(scores)
         return avg, std
 
-    dataset_names = list(filter(lambda x: os.path.isdir(os.path.join(results_dir, x)), os.listdir(results_dir)))
+    dataset_names = list(
+        filter(
+            lambda x: os.path.isdir(os.path.join(results_dir, x)),
+            os.listdir(results_dir),
+        )
+    )
     filtrations = list(filtration_names.keys())
     experiments_dimensions = set(
         [
@@ -205,13 +212,16 @@ def generate_table_classification(results_dir: str):
     # Determine the number of columns for multicolumn based on dimensions
     num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtrations)
     # Begin the LaTeX table construction
-    table_latex = get_head_table(minimum_dimension, maximum_dimension, filtration_keys, num_columns)
+    table_latex = get_head_table(
+        minimum_dimension, maximum_dimension, filtration_keys, num_columns
+    )
     for dataset in dataset_names:
         row = [dataset.replace("_", "\_")]
         total_scores = []
         for dim in range(minimum_dimension, maximum_dimension + 1):
             avg_std_scores = [
-                get_avg_std_scores(dim, dataset, filtration) for filtration in filtrations
+                get_avg_std_scores(dim, dataset, filtration)
+                for filtration in filtrations
             ]
             total_scores.extend(avg_std_scores)
         # Format the rates
@@ -225,3 +235,7 @@ def generate_table_classification(results_dir: str):
         file.write(table_latex)
 
     print("Table has been generated and saved to results_table.tex")
+
+
+def generate_table_isomorphism_experiments(results_dir: str):
+    pass  # TODO

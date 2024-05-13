@@ -4,7 +4,7 @@ import os.path
 
 import numpy as np
 
-from datasets.BRECDataset import BRECDataset
+from datasets.brec_dataset import BRECDataset
 from ph.diagrams import calculate_persistence_diagrams, are_persistence_diagrams_equal
 from ph.filtrations import get_filtration_function, get_filtration_types
 from results_extraction import generate_table_brec

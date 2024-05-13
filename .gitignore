@@ -263,4 +263,5 @@ pyrightconfig.json
 
 # Own folders
 results/
-data/
+data/BREC
+data/ogbg-molhiv

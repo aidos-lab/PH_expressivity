@@ -118,7 +118,7 @@ def generate_parser():
         "--table",
         action="store_true",
         help="Generate a table with the results of the experiments. If this flag is set, the filtration, "
-             "max-dimension, and datasets-dir arguments will be ignored. Also, the all flag will be ignored",
+        "max-dimension, and datasets-dir arguments will be ignored. Also, the all flag will be ignored",
     )
     parser.add_argument(
         "--dataset",
