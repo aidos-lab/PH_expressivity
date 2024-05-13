@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 from itertools import combinations
+import concurrent.futures
 
 import numpy as np
 
@@ -83,29 +84,47 @@ def generate_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Overwrite the results if the file already exists",
     )
+    parser.add_argument(
+        "--number-of-cpus",
+        type=int,
+        default=-1,
+        help="Number of CPUs to use for the experiments. If -1, all the available CPUs will be used. Only used when "
+        "the flag all is set",
+    )
     return parser
 
 
-def perform_all_experiments(results_dir_root, dataset_dir_root, overwrite=False):
+def perform_all_experiments(results_dir_root, dataset_dir_root, overwrite=False, number_of_cpus=-1):
+    if number_of_cpus == -1:
+        number_of_cpus = os.cpu_count()
+    print(f"Executing tasks in {number_of_cpus} CPUs")
     dataset_names = get_simple_isomorphism_dataset_names()
     filtrations = get_filtration_types()
-    for dataset_name in dataset_names:
-        max_dim = get_max_dimensions(dataset_name)
-        max_dimensions = list(range(1, max_dim + 1))
-        for filtration in filtrations:
-            for max_dimension in max_dimensions:
-                print(
-                    f"Performing experiment with filtration {filtration} and max-dimension {max_dimension}"
-                    f" in dataset {dataset_name}"
-                )
-                perform_single_experiment(
-                    results_dir_root,
-                    dataset_dir_root,
-                    dataset_name,
-                    filtration,
-                    max_dimension,
-                    overwrite=overwrite,
-                )
+    futures = []
+    with concurrent.futures.ProcessPoolExecutor(max_workers=number_of_cpus) as executor:
+        for dataset_name in dataset_names:
+            max_dim = get_max_dimensions(dataset_name)
+            max_dimensions = list(range(1, max_dim + 1))
+            for filtration in filtrations:
+                for max_dimension in max_dimensions:
+                    print(
+                        f"Performing experiment with filtration {filtration} and max-dimension {max_dimension}"
+                        f" in dataset {dataset_name}"
+                    )
+                    futures.append(
+                        executor.submit(
+                            perform_single_experiment,
+                            results_dir_root,
+                            dataset_dir_root,
+                            dataset_name,
+                            filtration,
+                            max_dimension,
+                            overwrite,
+                        )
+                    )
+        for future in concurrent.futures.as_completed(futures):
+            if future.exception() is not None:
+                print(f"Exception occurred: {future.exception()}")
 
 
 def load_isomorphism_dataset(dataset_name: str, dataset_dir_root: str):
@@ -199,7 +218,7 @@ def simple_isomorphism_experiments():
         generate_table_isomorphism_experiments(args.results_dir_root)
     elif args.all:
         perform_all_experiments(
-            args.results_dir_root, args.datasets_dir_root, overwrite=args.overwrite
+            args.results_dir_root, args.datasets_dir_root, overwrite=args.overwrite, number_of_cpus=args.number_of_cpus
         )
     else:
         if args.filtration is None or args.max_dimension is None:
