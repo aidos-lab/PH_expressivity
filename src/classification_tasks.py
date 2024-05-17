@@ -83,7 +83,7 @@ def run_tu_dataset_classification(dataset_name: str, filtration_fn_name, k):
 
 def run_molhiv_dataset_classification(dataset_name: str, filtration_fn_name, k):
     root = "../../data/ogb-molhiv"
-    ogb_dataset = dataset = PygGraphPropPredDataset(name="ogbg-molhiv", root=root)
+    dataset = PygGraphPropPredDataset(name="ogbg-molhiv", root=root)
     split_idx = dataset.get_idx_split()
     split_train = set(split_idx["train"].tolist())
     split_valid = set(split_idx["valid"].tolist())
