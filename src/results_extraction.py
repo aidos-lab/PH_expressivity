@@ -175,9 +175,9 @@ def generate_table_classification(results_dir: str):
                 formatted_scores.append("-")
             else:
                 formatted_scores.append(
-                    f"\\textbf{{{avg:.3f} $\\pm$ {std:.3f}}}"
+                    f"$\\mathbf{{{avg:.2f} \\pm {std:.2f}}}$"
                     if np.isclose(avg, max_value)
-                    else f"{avg:.3f} $\\pm$ {std:.3f}"
+                    else f"${avg:.2f} \\pm {std:.2f}$"
                 )
         return formatted_scores
 
@@ -215,7 +215,7 @@ def generate_table_classification(results_dir: str):
         minimum_dimension, maximum_dimension, filtration_keys, num_columns
     )
     for dataset in dataset_names:
-        row = [dataset.replace("_", "\_")]
+        row = ["\\texttt{" + dataset.replace("_", "\_") + "}"]
         total_scores = []
         for dim in range(minimum_dimension, maximum_dimension + 1):
             avg_std_scores = [
@@ -244,22 +244,22 @@ def generate_table_for_specific_simple_graph_dataset(
     def get_success_rate(dim, subdataset_name, filtration):
         filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
         if not os.path.exists(os.path.join(results_dir, subdataset_name, filename)):
-            return "-", "-"
+            return "-"
         with open(os.path.join(results_dir, subdataset_name, filename), "r") as file:
             success_rate = np.array(json.load(file))
-        return success_rate
+        return float(success_rate)
 
     def format_success_rates(total_success_rates: list):
-        max_value = max([avg for avg, _ in total_success_rates if avg != "-"])
+        max_value = max([sr for sr in total_success_rates if sr != "-"])
         formatted_success_rates = []
         for success_rate in total_success_rates:
             if success_rate == "-":
                 formatted_success_rates.append("-")
             else:
                 formatted_success_rates.append(
-                    f"\\textbf{{{success_rate:.2f}}}"
+                    f"$\\mathbf{{{success_rate:.2f}}}$"
                     if np.isclose(success_rate, max_value)
-                    else f"{success_rate:.2f}"
+                    else f"${success_rate:.2f}$"
                 )
         return formatted_success_rates
 
