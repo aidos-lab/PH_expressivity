@@ -4,6 +4,7 @@ import os
 import networkx as nx
 import numpy as np
 import requests
+from networkx import enumerate_all_cliques
 from torch_geometric.utils import to_networkx
 from tqdm import tqdm
 
@@ -161,3 +162,10 @@ def to_networkx_classification_datasets(data):
     G.graph["y"] = data.y
 
     return G
+
+
+def get_clique_number(G):
+    """Get the clique number of a graph."""
+    cliques = list(enumerate_all_cliques(G))
+    clique_number = max([len(clique) for clique in cliques])
+    return clique_number
