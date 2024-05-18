@@ -169,3 +169,9 @@ def get_clique_number(G):
     cliques = list(enumerate_all_cliques(G))
     clique_number = max([len(clique) for clique in cliques])
     return clique_number
+
+
+def get_max_radius_graph(G):
+    c_components = [G.subgraph(c).copy() for c in nx.connected_components(G)]
+    radii = [nx.radius(component) for component in c_components]
+    return max(radii)
