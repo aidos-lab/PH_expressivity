@@ -164,22 +164,38 @@ def generate_table_brec(results_dir: str) -> None:
     print("Table has been generated and saved to results_table.tex")
 
 
+def format_scores_classification(total_scores: list) -> list:
+    max_value = max([avg for avg, _ in total_scores if avg != "-"])
+    formatted_scores = []
+    for avg, std in total_scores:
+        if avg == "-":
+            formatted_scores.append("-")
+        else:
+            formatted_scores.append(
+                f"$\\mathbf{{{avg:.2f} \\pm {std:.2f}}}$"
+                if np.isclose(avg, max_value)
+                else f"${avg:.2f} \\pm {std:.2f}$"
+            )
+    return formatted_scores
+
+
+def format_scores_prediction(total_scores: list) -> list:
+    max_value = max([score for score in total_scores if score != "-"])
+    formatted_scores = []
+    for score in total_scores:
+        if score == "-":
+            formatted_scores.append("-")
+        else:
+            formatted_scores.append(
+                f"$\\mathbf{{{score:.2f}}}$"
+                if np.isclose(score, max_value)
+                else f"${score:.2f}$"
+            )
+    return formatted_scores
+
+
 def generate_table_classification(results_dir: str):
     filtration_keys = list(filtration_names.keys())
-
-    def format_scores(total_scores: list) -> list:
-        max_value = max([avg for avg, _ in total_scores if avg != "-"])
-        formatted_scores = []
-        for avg, std in total_scores:
-            if avg == "-":
-                formatted_scores.append("-")
-            else:
-                formatted_scores.append(
-                    f"$\\mathbf{{{avg:.2f} \\pm {std:.2f}}}$"
-                    if np.isclose(avg, max_value)
-                    else f"${avg:.2f} \\pm {std:.2f}$"
-                )
-        return formatted_scores
 
     def get_avg_std_scores(dim: int, dataset: str, filtration: str) -> tuple:
         filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
@@ -224,7 +240,7 @@ def generate_table_classification(results_dir: str):
             ]
             total_scores.extend(avg_std_scores)
         # Format the scores
-        formatted_scores = format_scores(total_scores)
+        formatted_scores = format_scores_classification(total_scores)
         row.extend(formatted_scores)
         table_latex += " & ".join(row) + " \\\\\n"
     # End table
@@ -314,3 +330,58 @@ def generate_table_isomorphism_experiments(results_dir: str):
     dataset_names = get_simple_isomorphism_dataset_names()
     for name in dataset_names:
         generate_table_for_specific_simple_graph_dataset(results_dir, name)
+
+
+def generate_table_property_predictions(results_dir: str):
+    filtration_keys = list(filtration_names.keys())
+
+    def get_score(dim: int, property: str, filtration: str) -> float | str:
+        filename = f"max_dim_{dim}_filt_{filtration_names[filtration]}.json"
+        if not os.path.exists(os.path.join(results_dir, property, filename)):
+            return "-"
+        with open(os.path.join(results_dir, property, filename), "r") as file:
+            score = json.load(file)["scores"][0]
+        return score
+
+    properties_names = list(
+        filter(
+            lambda x: os.path.isdir(os.path.join(results_dir, x)),
+            os.listdir(results_dir),
+        )
+    )
+
+    experiments_dimensions = set(
+        [
+            int(filename.split("_")[2])
+            for dataset_name in properties_names
+            for filename in os.listdir(os.path.join(results_dir, dataset_name))
+            if filename.endswith(".json")
+        ]
+    )
+
+    minimum_dimension, maximum_dimension = min(experiments_dimensions), max(
+        experiments_dimensions
+    )
+    # Determine the number of columns for multicolumn based on dimensions
+    num_columns = (maximum_dimension - minimum_dimension + 1) * len(filtration_keys)
+    # Begin the LaTeX table construction
+    table_latex = get_head_table(
+        minimum_dimension, maximum_dimension, filtration_keys, num_columns
+    )
+    for property in properties_names:
+        row = ["\\texttt{" + property.replace("_", "\_") + "}"]
+        total_scores = []
+        for dim in range(minimum_dimension, maximum_dimension + 1):
+            scores = [
+                get_score(dim, property, filtration) for filtration in filtration_keys
+            ]
+            total_scores.extend(scores)
+        # Format the scores
+        formatted_scores = format_scores_prediction(total_scores)
+        row.extend(formatted_scores)
+        table_latex += " & ".join(row) + " \\\\\n"
+    # End table
+    table_latex += get_tail_table()
+    # Save table
+    with open(os.path.join(results_dir, "results_table.tex"), "w") as file:
+        file.write(table_latex)

@@ -21,7 +21,7 @@ def embedIn(V, E, n, N):
         E1 = []
         for v in V:
             sig[v] = W[v]
-        for (x, y) in E:
+        for x, y in E:
             (z, w) = (sig[x], sig[y])
             E1.append((z, w))
         return (V, E1)
@@ -31,7 +31,7 @@ def xGraph(N, E):
     G = nx.Graph()
     for n in N:
         G.add_node(n)
-    for (i, j) in E:
+    for i, j in E:
         G.add_edge(i, j)
     return G
 
@@ -39,16 +39,16 @@ def xGraph(N, E):
 def chromNum(N, E):
     n = len(N)
     model = cp_model.CpModel()
-    x = {j: model.NewIntVar(0, n - 1, 'x%i' % j) for j in N}
-    z = model.NewIntVar(0, n - 1, 'z')
+    x = {j: model.NewIntVar(0, n - 1, "x%i" % j) for j in N}
+    z = model.NewIntVar(0, n - 1, "z")
 
-    for (i, j) in E:
+    for i, j in E:
         model.Add(x[i] != x[j])
 
     G = xGraph(N, E)
     cliqueList = list(nx.find_cliques(G))
     if len(cliqueList) == 0:
-        exit('zero clique')
+        exit("zero clique")
     cl = get_clique_number(G)
     for G2 in cliqueList:
         if len(G2) == cl:
@@ -75,7 +75,7 @@ def chromNum(N, E):
     if status == cp_model.OPTIMAL:
         return (solver.ObjectiveValue(), cl * 1.0)
     else:
-        exit('Non Optimal Found')
+        exit("Non Optimal Found")
 
 
 def createGraph(n):
@@ -92,7 +92,7 @@ def createGraph(n):
 def seeX(n, N):
     (V, E) = createGraph(n)
     A = np.zeros((N, N))
-    for (i, j) in E:
+    for i, j in E:
         A[i, j] = 1
         A[j, i] = 1
     #   print(A)
@@ -120,8 +120,10 @@ def seeX(n, N):
 
 
 def makeRec(filename, k, N):
-    with open(filename, mode='w') as csvfile:
-        csvwriter = csv.writer(csvfile, delimiter=',', quotechar='"', quoting=csv.QUOTE_MINIMAL)
+    with open(filename, mode="w") as csvfile:
+        csvwriter = csv.writer(
+            csvfile, delimiter=",", quotechar='"', quoting=csv.QUOTE_MINIMAL
+        )
         for n in range(N // 2, N):
             for p in range(k):
                 (V, E) = createGraph(n)
@@ -129,7 +131,7 @@ def makeRec(filename, k, N):
                 (V, E) = embedIn(V, E, n, N)
                 A = np.zeros((N, N))
 
-                for (i, j) in E:
+                for i, j in E:
                     A[i, j] = 1
                     A[j, i] = 1
 
@@ -148,12 +150,12 @@ def makeRec(filename, k, N):
 #   nx.draw_circular(G)
 
 
-def generate_dataset(dataset_folder='./data/graph_colouring_dataset'):
+def generate_dataset(dataset_folder="./data/graph_colouring_dataset"):
     os.makedirs(dataset_folder, exist_ok=True)
     makeRec(os.path.join(dataset_folder, "dev.csv"), 1000, 50)
     makeRec(os.path.join(dataset_folder, "dev.csv"), 1000, 50)
     makeRec(os.path.join(dataset_folder, "train.csv"), 10000, 50)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     generate_dataset()

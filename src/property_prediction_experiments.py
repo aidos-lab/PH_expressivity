@@ -9,16 +9,19 @@ from tqdm import tqdm
 
 from classification_tasks import obtain_input_from_graphs
 from ph.filtrations import get_filtration_types
+from results_extraction import generate_table_property_predictions
 from utils import to_networkx_classification_datasets, get_max_radius_graph
 
 RANDOM_SEED = 42
 
 
 def get_property_prediction_functions():
-    return {'radius': run_predict_radius_experiment}
+    return {"radius": run_predict_radius_experiment}
 
 
-def perform_all_property_prediction_experiments(results_dir_root, max_dim=2, overwrite=False):
+def perform_all_property_prediction_experiments(
+    results_dir_root, max_dim=2, overwrite=False
+):
     property_names = list(get_property_prediction_functions().keys())
     filtrations = get_filtration_types()
     max_dimensions = list(range(1, max_dim + 1))
@@ -39,7 +42,7 @@ def perform_all_property_prediction_experiments(results_dir_root, max_dim=2, ove
 
 
 def perform_single_property_prediction_experiment(
-        results_dir_root, property_name, filtration_name, max_dimension, overwrite=False
+    results_dir_root, property_name, filtration_name, max_dimension, overwrite=False
 ):
     results_dir = os.path.join(results_dir_root, property_name)
     os.makedirs(results_dir, exist_ok=True)
@@ -89,6 +92,13 @@ def run_predict_radius_experiment(filtration_fn_name, k):
 def generate_parser():
     parser = argparse.ArgumentParser(description="Run property prediction experiments.")
     parser.add_argument(
+        "-t",
+        "--table",
+        action="store_true",
+        help="Generate a table with the results of the experiments. If this flag is set, the filtration, "
+        "all other flags will be ignored",
+    )
+    parser.add_argument(
         "-p",
         "--property",
         type=str,
@@ -119,7 +129,7 @@ def generate_parser():
         "--all",
         action="store_true",
         help="Perform the experiments on all the available filtrations and dimensions. If this flag is set, the "
-             "filtration and max-dimension arguments will be ignored",
+        "filtration and max-dimension arguments will be ignored",
     )
     # Add a flag overwrite to overwrite the results if the file already exists
     parser.add_argument(
@@ -133,8 +143,13 @@ def generate_parser():
 def predict_properties_of_graphs():
     parser = generate_parser()
     args = parser.parse_args()
-    if args.all:
-        perform_all_property_prediction_experiments(args.results_dir_root, overwrite=args.overwrite)
+    if args.table:
+        print("Generating table")
+        generate_table_property_predictions(args.results_dir_root)
+    elif args.all:
+        perform_all_property_prediction_experiments(
+            args.results_dir_root, overwrite=args.overwrite
+        )
     else:
         perform_single_property_prediction_experiment(
             args.results_dir_root,
@@ -145,5 +160,5 @@ def predict_properties_of_graphs():
         )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     predict_properties_of_graphs()

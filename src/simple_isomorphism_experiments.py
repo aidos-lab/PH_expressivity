@@ -94,7 +94,9 @@ def generate_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def perform_all_experiments(results_dir_root, dataset_dir_root, overwrite=False, number_of_cpus=-1):
+def perform_all_experiments(
+    results_dir_root, dataset_dir_root, overwrite=False, number_of_cpus=-1
+):
     if number_of_cpus == -1:
         number_of_cpus = os.cpu_count()
     print(f"Executing tasks in {number_of_cpus} CPUs")
@@ -218,7 +220,10 @@ def simple_isomorphism_experiments():
         generate_table_isomorphism_experiments(args.results_dir_root)
     elif args.all:
         perform_all_experiments(
-            args.results_dir_root, args.datasets_dir_root, overwrite=args.overwrite, number_of_cpus=args.number_of_cpus
+            args.results_dir_root,
+            args.datasets_dir_root,
+            overwrite=args.overwrite,
+            number_of_cpus=args.number_of_cpus,
         )
     else:
         if args.filtration is None or args.max_dimension is None:
