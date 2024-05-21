@@ -1,4 +1,5 @@
 import collections
+import math
 import os
 
 import networkx as nx
@@ -174,3 +175,16 @@ def get_max_radius_graph(G):
     c_components = [G.subgraph(c).copy() for c in nx.connected_components(G)]
     radii = [nx.radius(component) for component in c_components]
     return max(radii)
+
+
+def get_girth_graph(G):
+    girth = nx.girth(G)
+    if math.isinf(girth):
+        girth = G.number_of_nodes() + 1
+    return girth
+
+
+def get_max_diameter_graph(G):
+    c_components = [G.subgraph(c).copy() for c in nx.connected_components(G)]
+    diameters = [nx.diameter(component) for component in c_components]
+    return max(diameters)

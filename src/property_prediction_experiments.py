@@ -1,4 +1,5 @@
 import argparse
+import concurrent.futures
 import json
 import os
 
@@ -10,35 +11,60 @@ from tqdm import tqdm
 from classification_tasks import obtain_input_from_graphs
 from ph.filtrations import get_filtration_types
 from results_extraction import generate_table_property_predictions
-from utils import to_networkx_classification_datasets, get_max_radius_graph
+from utils import (
+    to_networkx_classification_datasets,
+    get_max_radius_graph,
+    get_girth_graph,
+    get_max_diameter_graph,
+)
 
 RANDOM_SEED = 42
 
 
 def get_property_prediction_functions():
-    return {"radius": run_predict_radius_experiment}
+    return {
+        "radius": run_predict_radius_experiment,
+        "girth": run_predict_girth_experiment,
+        "diameter": run_predict_diameter_experiment,
+    }
 
 
 def perform_all_property_prediction_experiments(
-    results_dir_root, max_dim=2, overwrite=False
+    results_dir_root, max_dim=2, overwrite=False, number_of_cpus=12
 ):
+    if number_of_cpus == -1:
+        number_of_cpus = os.cpu_count()
+    print("Downloading dataset if needed...")
+    root = "../data/ogb-molhiv"
+    PygGraphPropPredDataset(name="ogbg-molhiv", root=root)
+    print(f"Executing tasks in {number_of_cpus} CPUs")
     property_names = list(get_property_prediction_functions().keys())
     filtrations = get_filtration_types()
     max_dimensions = list(range(1, max_dim + 1))
-    for filtration in filtrations:
-        for max_dimension in max_dimensions:
-            for property_name in property_names:
-                print(
-                    f"Performing experiment with filtration {filtration} and max-dimension {max_dimension}"
-                    f" in property {property_name}"
-                )
-                perform_single_property_prediction_experiment(
-                    results_dir_root,
-                    property_name,
-                    filtration,
-                    max_dimension,
-                    overwrite=overwrite,
-                )
+    futures = []
+    with concurrent.futures.ProcessPoolExecutor(max_workers=number_of_cpus) as executor:
+        for filtration in filtrations:
+            for max_dimension in max_dimensions:
+                for property_name in property_names:
+                    if filtration == "vietoris_rips" and max_dimension > 1:
+                        continue  # Skip Vietoris-Rips with max-dimension > 1 due to computational constraints
+                    print(
+                        f"Performing experiment with filtration {filtration} and max-dimension {max_dimension}"
+                        f" in property {property_name}"
+                    )
+                    futures.append(
+                        executor.submit(
+                            perform_single_property_prediction_experiment,
+                            results_dir_root,
+                            property_name,
+                            filtration,
+                            max_dimension,
+                            overwrite,
+                        )
+                    )
+        for future in concurrent.futures.as_completed(futures):
+            if future.exception() is not None:
+                print(f"Exception occurred: {future.exception()}")
 
 
 def perform_single_property_prediction_experiment(
@@ -57,7 +83,7 @@ def perform_single_property_prediction_experiment(
             json.dump({"scores": scores.tolist()}, f)
 
 
-def run_predict_radius_experiment(filtration_fn_name, k):
+def get_X_y_prediction_experiment(filtration_fn_name, k, property_fn):
     root = "../data/ogb-molhiv"
     dataset = PygGraphPropPredDataset(name="ogbg-molhiv", root=root)
     split_idx = dataset.get_idx_split()
@@ -66,11 +92,13 @@ def run_predict_radius_experiment(filtration_fn_name, k):
     split_test = set(split_idx["test"].tolist())
     print("Loading graphs...")
     graphs = [to_networkx_classification_datasets(G) for G in tqdm(dataset)]
-    print("Computing radius...")
-    y = [get_max_radius_graph(G) for G in tqdm(graphs)]
+    print("Computing property...")
+    y = [property_fn(G) for G in tqdm(graphs)]
     y = np.array(y)
     y_reg = y.astype(float)
-    print("Radius computed. Printing label counts...")
+    print(
+        f"Graph property computed. Printing label counts for property {property_fn}..."
+    )
     print(np.unique(y, return_counts=True))
     graphs_train = [G for i, G in enumerate(graphs) if i in split_train]
     graphs_valid = [G for i, G in enumerate(graphs) if i in split_valid]
@@ -81,6 +109,42 @@ def run_predict_radius_experiment(filtration_fn_name, k):
     X_train = obtain_input_from_graphs(graphs_train, filtration_fn_name, k)
     X_valid = obtain_input_from_graphs(graphs_valid, filtration_fn_name, k)
     X_test = obtain_input_from_graphs(graphs_test, filtration_fn_name, k)
+    number_of_nodes_test = np.array([G.number_of_nodes() for G in graphs_test])
+
+    return X_train, y_train, X_test, y_test, number_of_nodes_test
+
+
+def run_predict_radius_experiment(filtration_fn_name, k):
+    X_train, y_train, X_test, y_test, _ = get_X_y_prediction_experiment(
+        filtration_fn_name, k, get_max_radius_graph
+    )
+    clf = RandomForestRegressor(random_state=RANDOM_SEED)
+    clf.fit(X_train, y_train)
+    pred_cont = clf.predict(X_test)
+    pred = np.round(pred_cont).astype(np.int32)
+    accuracy = (y_test == pred).sum() / (float(X_test.shape[0]))
+    return np.array([accuracy])
+
+
+def run_predict_girth_experiment(filtration_fn_name, k):
+    X_train, y_train, X_test, y_test, number_of_nodes_test = get_X_y_prediction_experiment(
+        filtration_fn_name, k, get_girth_graph
+    )
+    clf = RandomForestRegressor(random_state=RANDOM_SEED)
+    clf.fit(X_train, y_train)
+    pred_cont = clf.predict(X_test)
+    pred = np.round(pred_cont).astype(np.int32)
+    pred = np.clip(
+        pred, 3, number_of_nodes_test + 1
+    )  # Clip the prediction to the number of nodes - 1
+    accuracy = (y_test == pred).sum() / (float(X_test.shape[0]))
+    return np.array([accuracy])
+
+
+def run_predict_diameter_experiment(filtration_fn_name, k):
+    X_train, y_train, X_test, y_test, _ = get_X_y_prediction_experiment(
+        filtration_fn_name, k, get_max_diameter_graph
+    )
     clf = RandomForestRegressor(random_state=RANDOM_SEED)
     clf.fit(X_train, y_train)
     pred_cont = clf.predict(X_test)
