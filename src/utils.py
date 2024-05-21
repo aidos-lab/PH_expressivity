@@ -5,7 +5,6 @@ import networkx as nx
 import numpy as np
 import requests
 from networkx import enumerate_all_cliques
-from torch_geometric.utils import to_networkx
 from tqdm import tqdm
 
 
