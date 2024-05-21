@@ -184,6 +184,11 @@ def get_girth_graph(G):
     return girth
 
 
+def get_girth_raw_graph(G):
+    girth = nx.girth(G)
+    return girth
+
+
 def get_max_diameter_graph(G):
     c_components = [G.subgraph(c).copy() for c in nx.connected_components(G)]
     diameters = [nx.diameter(component) for component in c_components]

@@ -127,8 +127,8 @@ def run_predict_radius_experiment(filtration_fn_name, k):
 
 
 def run_predict_girth_experiment(filtration_fn_name, k):
-    X_train, y_train, X_test, y_test, number_of_nodes_test = get_X_y_prediction_experiment(
-        filtration_fn_name, k, get_girth_graph
+    X_train, y_train, X_test, y_test, number_of_nodes_test = (
+        get_X_y_prediction_experiment(filtration_fn_name, k, get_girth_graph)
     )
     clf = RandomForestRegressor(random_state=RANDOM_SEED)
     clf.fit(X_train, y_train)
