@@ -109,11 +109,13 @@ def get_X_y_prediction_experiment(filtration_fn_name, k, property_fn):
     X_train = obtain_input_from_graphs(graphs_train, filtration_fn_name, k)
     X_valid = obtain_input_from_graphs(graphs_valid, filtration_fn_name, k)
     X_test = obtain_input_from_graphs(graphs_test, filtration_fn_name, k)
-    return X_train, y_train, X_test, y_test
+    number_of_nodes_test = np.array([G.number_of_nodes() for G in graphs_test])
+
+    return X_train, y_train, X_test, y_test, number_of_nodes_test
 
 
 def run_predict_radius_experiment(filtration_fn_name, k):
-    X_train, y_train, X_test, y_test = get_X_y_prediction_experiment(
+    X_train, y_train, X_test, y_test, _ = get_X_y_prediction_experiment(
         filtration_fn_name, k, get_max_radius_graph
     )
     clf = RandomForestRegressor(random_state=RANDOM_SEED)
@@ -125,23 +127,22 @@ def run_predict_radius_experiment(filtration_fn_name, k):
 
 
 def run_predict_girth_experiment(filtration_fn_name, k):
-    X_train, y_train, X_test, y_test = get_X_y_prediction_experiment(
+    X_train, y_train, X_test, y_test, number_of_nodes_test = get_X_y_prediction_experiment(
         filtration_fn_name, k, get_girth_graph
     )
     clf = RandomForestRegressor(random_state=RANDOM_SEED)
     clf.fit(X_train, y_train)
     pred_cont = clf.predict(X_test)
     pred = np.round(pred_cont).astype(np.int32)
-    number_of_nodes = np.array([G.number_of_nodes() for G in X_test])
     pred = np.clip(
-        pred, 3, number_of_nodes + 1
+        pred, 3, number_of_nodes_test + 1
     )  # Clip the prediction to the number of nodes - 1
     accuracy = (y_test == pred).sum() / (float(X_test.shape[0]))
     return np.array([accuracy])
 
 
 def run_predict_diameter_experiment(filtration_fn_name, k):
-    X_train, y_train, X_test, y_test = get_X_y_prediction_experiment(
+    X_train, y_train, X_test, y_test, _ = get_X_y_prediction_experiment(
         filtration_fn_name, k, get_max_diameter_graph
     )
     clf = RandomForestRegressor(random_state=RANDOM_SEED)
