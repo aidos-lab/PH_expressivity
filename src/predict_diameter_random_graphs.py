@@ -5,19 +5,28 @@ import logging
 import warnings
 
 import gudhi as gd
-
 import networkx as nx
 import numpy as np
 import pandas as pd
-
-from python_log_indenter import IndentedLoggerAdapter
-
 from gtda.diagrams import BettiCurve
-
+from python_log_indenter import IndentedLoggerAdapter
 from sklearn.linear_model import RidgeCV
 
 from ph.filtrations import ollivier_ricci_curvature
 from utils import propagate_edge_attribute_to_nodes, propagate_node_attribute_to_edges
+
+
+def convert_list_of_lists_to_array(lists):
+    # Step 1: Determine the maximum length of any list in the lists
+    max_length = max(len(sublist) for sublist in lists)
+
+    # Step 2: Initialize a numpy array of zeros with appropriate size
+    result_array = np.zeros((len(lists), max_length), dtype=int)
+
+    # Step 3: Fill the numpy array with elements from the lists
+    for i, sublist in enumerate(lists):
+        result_array[i, : len(sublist)] = sublist
+    return result_array
 
 
 def calculate_persistent_homology(G, k=3):
@@ -125,7 +134,6 @@ def run_experiment(graphs, curvature_fn, prob_fn, k, node_level=False):
             curvature = {e: c for e, c in zip(graph.edges(), curvature)}
             nx.set_edge_attributes(graph, curvature, "curvature")
 
-    persistence_diagrams = []
     X = []
 
     for graph in graphs:
@@ -159,7 +167,7 @@ def run_experiment(graphs, curvature_fn, prob_fn, k, node_level=False):
         features = BettiCurve(n_bins=10).fit_transform([triples])
         X.append(features.ravel())
 
-    X = np.asarray(X)
+    X = convert_list_of_lists_to_array(X)
     y = []
 
     for graph in graphs:
@@ -170,19 +178,9 @@ def run_experiment(graphs, curvature_fn, prob_fn, k, node_level=False):
 
         y.append(diam)
 
-    # for graph in graphs:
-    #    diam = 0
-    #    girth = min(len(cycle) for cycle in nx.cycle_basis(graph))
-
-    #    print(girth)
-
-    #    y.append(diam)
-
     clf = RidgeCV(scoring="neg_mean_absolute_error")
     clf.fit(X, y)
     e1 = clf.best_score_
-
-    print([f"{pred - true:.2f}" for pred, true in zip(clf.predict(X), y)])
 
     clf = RidgeCV(scoring="r2")
     clf.fit(X, y)
@@ -197,10 +195,9 @@ if __name__ == "__main__":
     c = 10.0
     p = c / n
 
-    print(p)
+    print("Probability p=", p)
 
     seeds = np.random.default_rng(42).integers(4096, 8192, size=N)
-    print(seeds)
 
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -217,10 +214,24 @@ if __name__ == "__main__":
         help="Specifies maximum expansion dimension for graphs.",
     )
 
+    parser.add_argument(
+        "-r",
+        "--random_graph_type",
+        choices=["watts_strogatz", "erdos_renyi"],
+        default="watts_strogatz",
+        help="Specifies the type of random graph to use.",
+    )
+
     args = parser.parse_args()
-    graphs = [
-        nx.watts_strogatz_graph(n, 5, p, seed=int(s)) for i, s in zip(range(N), seeds)
-    ]
+    if args.random_graph_type == "watts_strogatz":
+        graphs = [
+            nx.watts_strogatz_graph(n, 5, p, seed=int(s))
+            for i, s in zip(range(N), seeds)
+        ]
+    else:
+        graphs = [
+            nx.erdos_renyi_graph(n, p, seed=int(s)) for i, s in zip(range(N), seeds)
+        ]
 
     prob_fns = [
         ("default", None),
@@ -248,8 +259,8 @@ if __name__ == "__main__":
     rows.append(
         {
             "name": "Laplacian spectrum",
-            "raw": [e1],
-            "tda": [e2],
+            "neg_mean_absolute_error": [e1],
+            "r2": [e2],
         },
     )
 
@@ -263,8 +274,8 @@ if __name__ == "__main__":
     rows.append(
         {
             "name": "Degrees",
-            "raw": [e1],
-            "tda": [e2],
+            "neg_mean_absolute_error": [e1],
+            "r2": [e2],
         },
     )
 
@@ -285,8 +296,8 @@ if __name__ == "__main__":
             {
                 "name": "Ollivier--Ricci curvature",
                 "prob": name,
-                "raw": [e1],
-                "tda": [e2],
+                "neg_mean_absolute_error": [e1],
+                "r2": [e2],
             },
         )
 
