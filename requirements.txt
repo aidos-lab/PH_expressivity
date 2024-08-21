@@ -14,3 +14,4 @@ networkx==3.3
 POT==0.9.3
 torch_geometric==2.5.3
 python_log_indenter==0.9
+multiset==3.1.0
