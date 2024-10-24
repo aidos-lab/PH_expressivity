@@ -12,6 +12,7 @@ filtration_names = {
     "F": "forman_ricci_curvature",
     "L": "laplacian",
     "V": "vietoris_rips",
+    "A": "alpha_complex",
 }
 
 

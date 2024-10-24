@@ -6,6 +6,7 @@ import gudhi as gd
 import networkx as nx
 import numpy as np
 import ot
+from sklearn.manifold import spectral_embedding
 
 from ph.distances import generate_shortest_path_distance_matrix
 
@@ -17,6 +18,7 @@ def get_filtration_types():
         "forman_ricci_curvature",
         "laplacian",
         "vietoris_rips",
+        "alpha_complex"
     ]
 
 
@@ -37,6 +39,8 @@ def get_filtration_function(filtration_type: str) -> callable:
             return laplacian_eigenvalues, True
         case "vietoris_rips":
             return vietoris_rips, False
+        case "alpha_complex":
+            return alpha_complex, False
         case _:
             raise TypeError(f"Filtration type {filtration_type} not recognized.")
 
@@ -44,6 +48,15 @@ def get_filtration_function(filtration_type: str) -> callable:
 def vietoris_rips(G: nx.Graph) -> gd.RipsComplex:
     distance_matrix = generate_shortest_path_distance_matrix(G)
     cplx = gd.RipsComplex(distance_matrix=distance_matrix)
+    return cplx
+
+
+def alpha_complex(G: nx.Graph, num_components_points: int = 3) -> gd.AlphaComplex:
+    # Graphs have no coordinates by default. So first we embed the graph into the euclidean space. We use an spectral
+    # embedding technique given by Laplacian Eigenmaps.
+    adj = nx.adjacency_matrix(G).todense()
+    emb = spectral_embedding(adj, n_components=num_components_points)
+    cplx = gd.AlphaComplex(points=emb)
     return cplx
 
 

@@ -2,7 +2,7 @@ import gudhi as gd
 import networkx as nx
 import numpy as np
 
-from ph.filtrations import ollivier_ricci_curvature, forman_curvature, vietoris_rips
+from ph.filtrations import ollivier_ricci_curvature, forman_curvature, vietoris_rips, alpha_complex
 from utils import propagate_node_attribute_to_edges, propagate_edge_attribute_to_nodes
 
 
@@ -29,6 +29,11 @@ def calculate_persistent_homology_from_rips_complex(cmplx: gd.RipsComplex, k: in
     return obtain_persistence_diagram(st, k)
 
 
+def calculate_persistent_homology_from_alpha_complex(cmplx: gd.AlphaComplex, k: int = 3):
+    st = cmplx.create_simplex_tree()
+    return obtain_persistence_diagram(st, k)
+
+
 def calculate_persistent_homology(G: nx.Graph, k: int = 3):
     """Calculate persistent homology of graph clique complex."""
     st = gd.SimplexTree()
@@ -47,7 +52,7 @@ def calculate_persistent_homology(G: nx.Graph, k: int = 3):
 
 
 def get_filtration_annotated_graph_non_vr(
-    graph: nx.Graph, filtration_fn: callable, node_level: bool = False
+        graph: nx.Graph, filtration_fn: callable, node_level: bool = False
 ) -> nx.Graph:
     graph = graph.copy()  # We don't want to change the original graph
     filtration_values = filtration_fn(graph)
@@ -72,20 +77,23 @@ def get_filtration_annotated_graph_non_vr(
 
 
 def get_filtration_annotated_graph(
-    graph: nx.Graph, filtration_fn: callable, node_level: bool = False
+        graph: nx.Graph, filtration_fn: callable, node_level: bool = False
 ) -> nx.Graph:
-    if filtration_fn == vietoris_rips:
+    if filtration_fn in [vietoris_rips, alpha_complex]:
         return filtration_fn(graph)
     else:
         return get_filtration_annotated_graph_non_vr(graph, filtration_fn, node_level)
 
 
 def calculate_persistence_diagram(
-    graph: nx.Graph, filtration_fn: callable, k: int, node_level: bool = False
+        graph: nx.Graph, filtration_fn: callable, k: int, node_level: bool = False
 ) -> np.ndarray:
     if filtration_fn == vietoris_rips:
         cmplx = filtration_fn(graph)
         diagrams = calculate_persistent_homology_from_rips_complex(cmplx, k=k)
+    elif filtration_fn == alpha_complex:
+        cmplx = filtration_fn(graph)
+        diagrams = calculate_persistent_homology_from_alpha_complex(cmplx, k=k)
     else:
         graph = get_filtration_annotated_graph(graph, filtration_fn, node_level)
         # Now we compute persistence diagrams
@@ -95,7 +103,7 @@ def calculate_persistence_diagram(
 
 
 def calculate_persistence_diagrams(
-    graphs: list[nx.Graph], filtration_fn: callable, k: int, node_level: bool = False
+        graphs: list[nx.Graph], filtration_fn: callable, k: int, node_level: bool = False
 ) -> list[np.ndarray]:
     persistence_diagrams = [
         calculate_persistence_diagram(graph, filtration_fn, k, node_level)
@@ -105,7 +113,7 @@ def calculate_persistence_diagrams(
 
 
 def are_persistence_diagrams_equal(
-    pd1: np.ndarray, pd2: np.ndarray, distance_threshold: float = 1e-8
+        pd1: np.ndarray, pd2: np.ndarray, distance_threshold: float = 1e-8
 ) -> bool:
     """Compare two persistence diagrams using the bottleneck distance."""
     bottleneck_distance = gd.bottleneck_distance(pd1, pd2)
