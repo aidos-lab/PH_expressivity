@@ -55,7 +55,7 @@ def alpha_complex(G: nx.Graph, num_components_points: int = 3) -> gd.AlphaComple
     # Graphs have no coordinates by default. So first we embed the graph into the euclidean space. We use an spectral
     # embedding technique given by Laplacian Eigenmaps.
     adj = nx.adjacency_matrix(G).todense()
-    emb = spectral_embedding(adj, n_components=num_components_points)
+    emb = spectral_embedding(adj, n_components=num_components_points, eigen_solver='lobpcg')
     cplx = gd.AlphaComplex(points=emb)
     return cplx
 
